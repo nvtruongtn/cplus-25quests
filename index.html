@@ -1,0 +1,173 @@
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans,sans-serif);color:var(--color-text-primary);background:transparent;padding:1rem}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{font-size:14px;color:var(--color-text-secondary);margin-bottom:1.5rem}
+.progress-bar{height:4px;background:var(--color-background-secondary);border-radius:2px;margin-bottom:1.5rem;overflow:hidden}
+.progress-fill{height:100%;background:#534AB7;border-radius:2px;transition:width .3s}
+.q-counter{font-size:13px;color:var(--color-text-secondary);margin-bottom:8px}
+.q-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.q-text{font-size:15px;font-weight:500;margin-bottom:1rem;line-height:1.6}
+pre{font-family:var(--font-mono,monospace);font-size:13px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:.75rem;margin:.5rem 0 1rem;white-space:pre-wrap;line-height:1.5}
+.options{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:0.5px solid var(--color-border-tertiary);border-radius:8px;cursor:pointer;font-size:14px;line-height:1.5;transition:background .15s,border-color .15s;background:var(--color-background-primary)}
+.opt:hover{background:var(--color-background-secondary);border-color:var(--color-border-secondary)}
+.opt.correct{border-color:#0F6E56;background:#E1F5EE;color:#085041}
+.opt.wrong{border-color:#993C1D;background:#FAECE7;color:#712B13}
+.opt-label{font-weight:500;min-width:20px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:1rem;gap:8px}
+button{padding:8px 20px;border:0.5px solid var(--color-border-secondary);border-radius:8px;background:transparent;color:var(--color-text-primary);font-size:14px;cursor:pointer;font-family:inherit;transition:background .15s}
+button:hover{background:var(--color-background-secondary)}
+button:disabled{opacity:0.4;cursor:default}
+button.primary{background:#534AB7;color:#fff;border-color:#534AB7}
+button.primary:hover{background:#3C3489;border-color:#3C3489}
+.feedback{font-size:13px;padding:8px 12px;border-radius:8px;margin-top:10px;line-height:1.5}
+.feedback.correct{background:#E1F5EE;color:#085041;border:0.5px solid #5DCAA5}
+.feedback.wrong{background:#FAECE7;color:#712B13;border:0.5px solid #F0997B}
+.result-card{text-align:center;padding:2rem 1rem}
+.score-big{font-size:52px;font-weight:500;color:#534AB7;line-height:1}
+.score-label{font-size:15px;color:var(--color-text-secondary);margin:.5rem 0 1.5rem}
+.grade{font-size:18px;font-weight:500;margin-bottom:1.5rem}
+.review-list{margin-top:1.5rem;text-align:left}
+.review-item{margin-bottom:1.25rem;padding:1rem;background:var(--color-background-secondary);border-radius:8px;font-size:13px;line-height:1.6}
+.ri-q{font-weight:500;margin-bottom:6px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:500;margin-right:4px}
+.tag.ok{background:#E1F5EE;color:#085041}
+.tag.fail{background:#FAECE7;color:#712B13}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:500;margin-left:6px;vertical-align:middle;background:#FAEEDA;color:#633806}
+</style>
+
+<h1>Trắc nghiệm C++</h1>
+<p class="subtitle">Vòng lặp · Hàm toán học · Lỗi cú pháp — 23 câu hỏi</p>
+<div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+<div id="quiz-area"></div>
+
+<script>
+// Each question: q, code?, opts (4 items), ansText (correct answer text), exp, tag?
+const RAW = [
+  {q:"Đoạn mã dùng vòng lặp lồng nhau sau in ra gì?",code:"int s = 0;\nfor (int i = 1; i <= 3; i++) {\n    int j = i;\n    do {\n        s += j;\n        j--;\n    } while (j > 0);\n}\ncout << s;",opts:["6","9","10","12"],ansText:"10",exp:"i=1: do-while cộng j=1→s=1. i=2: cộng j=2→s=3, j=1→s=4. i=3: cộng j=3→s=7, j=2→s=9, j=1→s=10. Kết quả: 10."},
+  {q:"Kết quả của biến sum sau khi đoạn mã sau thực thi là bao nhiêu?",code:"int i = 0, sum = 0;\ndo {\n    i++;\n    sum += i;\n} while (i < 4);",opts:["10","15","4","6"],ansText:"10",exp:"i tăng 1→4, sum = 1+2+3+4 = 10."},
+  {q:"Đoạn mã sau tính tổng các số nào trong phạm vi từ 1 đến 5?",code:"int s = 0;\nfor (int i = 1; i <= 5; i++) {\n    if (i % 2 == 0) continue;\n    s += i;\n}",opts:["Tổng các số chẵn: 2, 4","Tổng các số lẻ: 1, 3, 5","Tổng tất cả các số từ 1 đến 5","Tổng các số không chia hết cho 3"],ansText:"Tổng các số lẻ: 1, 3, 5",exp:"continue bỏ qua khi i chẵn, chỉ cộng các số lẻ 1, 3, 5."},
+  {q:"Giá trị in ra của đoạn mã dưới đây là gì?",code:"for (int i = 1; i <= 2; i++)\n    for (int j = 1; j <= 2; j++)\n        cout << i + j << \" \";",opts:["2 3 4 5","2 3 3 4","4 3 3 2","1 2 2 3"],ansText:"2 3 3 4",exp:"(1,1)→2, (1,2)→3, (2,1)→3, (2,2)→4 → in: 2 3 3 4."},
+  {q:"Vòng lặp sau sẽ in ra chuỗi ký tự nào?",code:"for (char c = 'A'; c < 'D'; c++)\n    cout << c;",opts:["ABCD","A B C D","65 66 67","ABC"],ansText:"ABC",exp:"c chạy từ 'A' đến 'C' (< 'D'), in liền nhau → ABC."},
+  {q:"Trong đoạn mã sau, giá trị nào của i sẽ thỏa mãn điều kiện để in ra màn hình?",code:"for (int i = 1; i <= 20; i++)\n    if (i % 4 == 0 && i % 6 == 0)\n        cout << i << \" \";",opts:["Không in ra gì","24","4 6 8 12 16 18","12"],ansText:"12",exp:"BCN nhỏ nhất của 4 và 6 là 12. Trong [1,20] chỉ có 12 thỏa mãn."},
+
+  {q:"Kết quả in ra của đoạn mã sau là gì?",code:"int i = 0;\nwhile (i++ < 3)\n    cout << i << \" \";",opts:["1 2","0 1 2 3","0 1 2","1 2 3"],ansText:"1 2 3",exp:"i++ tăng sau khi so sánh. Kiểm tra 0<3 in 1, 1<3 in 2, 2<3 in 3, 3<3 dừng → 1 2 3."},
+  {q:"Sự khác biệt cơ bản nhất giữa vòng lặp while và do...while là gì?",opts:["Không có sự khác biệt về logic","while luôn thực hiện ít nhất một lần","while chỉ dùng cho số nguyên, do...while dùng cho ký tự","do...while luôn thực hiện ít nhất một lần"],ansText:"do...while luôn thực hiện ít nhất một lần",exp:"do...while kiểm tra điều kiện SAU thân vòng lặp, nên thân luôn chạy ít nhất một lần."},
+  {q:"Kết quả của đoạn mã sau là gì?",code:"int n = 10;\nwhile (n > 0) {\n    n /= 2;\n    cout << n << \" \";\n}",opts:["10 5 2 1","5 2 1","5 2.5 1.25 0.625","5 2 1 0"],ansText:"5 2 1 0",exp:"n chia nguyên: 10→5→2→1→0. In sau mỗi lần chia: 5 2 1 0."},
+  {q:"Đoạn mã sau in ra gì?",code:"#include <cmath>\ndouble tong = 0;\nfor (int i = 1; i <= 5; i++) {\n    tong += floor(sqrt((double)i));\n}\ncout << tong;",opts:["8","9","10","7"],ansText:"7",exp:"floor(sqrt(1))=1, floor(sqrt(2))=1, floor(sqrt(3))=1, floor(sqrt(4))=2, floor(sqrt(5))=2. Tổng = 7."},
+  {q:"Đoạn mã sau in ra gì?",code:"#include <cmath>\nint dem = 0;\nfor (int i = 1; i <= 100; i++) {\n    int s = (int)sqrt((double)i);\n    if (s * s == i) dem++;\n}\ncout << dem;",opts:["9","11","12","10"],ansText:"10",exp:"Số chính phương từ 1-100: 1,4,9,16,25,36,49,64,81,100 → 10 số."},
+  {q:"Đoạn mã sau in ra kết quả gì?",code:"int a = 10, b = 3;\ncout << a / b << \" \" << a % b;",opts:["3.33 1","3 3","10 3","3 1"],ansText:"3 1",exp:"Phép chia nguyên: 10/3 = 3. Phép modulo: 10%3 = 1 → in: 3 1."},
+  {q:"Đoạn mã sau in ra gì?",code:"int x = 5;\ncout << x++ << \" \" << ++x;",opts:["6 7","6 6","5 6","5 7"],ansText:"5 7",exp:"x++ in x=5 rồi tăng lên 6; ++x tăng trước thành 7 rồi in → 5 7."},
+  {q:"Đoạn mã sau in ra gì?",code:"for (int i = 0; i < 5; i++) {\n    if (i == 3) break;\n    if (i % 2 == 0) continue;\n    cout << i << \" \";\n}",opts:["1 3","1 2","0 2 4","1"],ansText:"1",exp:"i=0: chẵn→continue. i=1: lẻ, in 1. i=2: chẵn→continue. i=3: break. Kết quả: 1."},
+  {q:"Giá trị của biến count sau khi chạy đoạn mã là bao nhiêu?",code:"int count = 0;\nfor (int i = 1; i <= 50; i++)\n    if (i % 3 == 0 || i % 5 == 0)\n        count++;",opts:["26","25","22","23"],ansText:"23",exp:"Các số từ 1-50 chia hết cho 3 hoặc 5 có 23 số (dùng nguyên lý bao hàm-loại trừ)."},
+  {q:"Đoạn mã sau thực hiện tính toán gì và in ra gì?",code:"int n = 6, result = 1;\nfor (int i = 1; i <= n; i++)\n    result *= i;\ncout << result;",opts:["36","21","64","720"],ansText:"720",exp:"Tính n! = 6! = 1×2×3×4×5×6 = 720."},
+  {q:"Đoạn mã sau in ra gì?",code:"int x = 1, y = 10;\nwhile (x < y) {\n    x *= 3;\n    y -= 2;\n}\ncout << x << \" \" << y;",opts:["9 6","27 4","9 4","27 6"],ansText:"9 6",exp:"Bước 1: x=1*3=3, y=10-2=8; 3<8 tiếp. Bước 2: x=3*3=9, y=8-2=6; 9<6 sai → dừng. In: 9 6."},
+  {q:"Đoạn mã sau có lỗi cú pháp gì?",code:"int main() {\n    int x = 5;\n    if (x > 0)\n        cout << \"positive\";\n        return 0;\n    else\n        cout << \"non-positive\";\n}",opts:["Thiếu dấu ; sau cout","Thiếu {} sau if khiến return 0 nằm ngoài if, gây lỗi biên dịch vì else không có if tương ứng","Thiếu #include <iostream>","Không có lỗi, chương trình chạy bình thường"],ansText:"Thiếu {} sau if khiến return 0 nằm ngoài if, gây lỗi biên dịch vì else không có if tương ứng",exp:"Vì không có {}, chỉ dòng cout là thân của if. Dòng return 0 nằm giữa if và else, khiến else không còn if tương ứng → lỗi biên dịch 'else without a previous if'.",tag:"syntax"},
+  {q:"Hàm ceil() trong <cmath> trả về kết quả gì?",code:"#include <cmath>\ncout << ceil(3.2) << \" \" << ceil(-1.8);",opts:["3 -2","4 -2","3 -1","4 -1"],ansText:"4 -1",exp:"ceil làm tròn lên: ceil(3.2)=4, ceil(-1.8)=-1."},
+  {q:"Đoạn mã sau tính và in ra giá trị nào?",code:"#include <cmath>\ndouble x = 2.0;\ndouble r = pow(x, 10) - sqrt(pow(x, 4));\ncout << r;",opts:["1024","1016","1022","1020"],ansText:"1020",exp:"pow(2,10)=1024, sqrt(pow(2,4))=sqrt(16)=4. Kết quả = 1024 - 4 = 1020."},
+  {q:"Đoạn mã sau có lỗi cú pháp ở đâu?",code:"int main() {\n    int x = 10\n    cout << x;\n    return 0;\n}",opts:["Thiếu từ khóa return","Thiếu dấu ; sau int x = 10","Thiếu dấu {} cho cout","Không có lỗi"],ansText:"Thiếu dấu ; sau int x = 10",exp:"Câu lệnh khai báo biến bắt buộc phải kết thúc bằng dấu chấm phẩy (;). Dòng 'int x = 10' thiếu dấu ;.",tag:"syntax"},
+  {q:"Đoạn mã sau có vấn đề gì?",code:"for (int i = 0; i < 5; i++)\n    cout << i;\n    cout << \" done\";",opts:["Thiếu dấu ; sau vòng for","Biến i chưa được khai báo","Thiếu dấu {} sau for","Không có lỗi cú pháp, nhưng logic sai: chỉ có cout << i; thuộc thân for"],ansText:"Không có lỗi cú pháp, nhưng logic sai: chỉ có cout << i; thuộc thân for",exp:"Vì không có {}, chỉ dòng cout << i; là thân vòng lặp. Dòng 'cout << \" done\"' luôn chạy một lần sau vòng lặp — lỗi logic phổ biến.",tag:"syntax"},
+
+  {q:"Đoạn mã sau báo lỗi biên dịch vì lý do gì?",code:"int main() {\n    const int x = 10;\n    x = 20;\n    return 0;\n}",opts:["Biến const phải được khai báo toàn cục","Không thể gán lại giá trị cho biến const","Kiểu int không hỗ trợ const","Thiếu từ khóa static"],ansText:"Không thể gán lại giá trị cho biến const",exp:"Biến khai báo với const là hằng số, không thể thay đổi sau khi khởi tạo. Lệnh x = 20 sẽ gây lỗi biên dịch.",tag:"syntax"},
+
+];
+
+// Shuffle questions
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+// For each question, shuffle options but track where the correct answer ends up
+function buildQ(raw){
+  return raw.map(r=>{
+    const correct = r.ansText;
+    const shuffled = shuffle([...r.opts]);
+    const ans = shuffled.indexOf(correct);
+    return {...r, opts: shuffled, ans};
+  });
+}
+
+const QS = buildQ(shuffle([...RAW]));
+
+let cur=0, score=0, answered=Array(QS.length).fill(-1);
+
+function render(){
+  const a=document.getElementById('quiz-area');
+  document.getElementById('prog').style.width=((cur+1)/QS.length*100)+'%';
+  if(cur>=QS.length){renderResult(a);return;}
+  const q=QS[cur], sel=answered[cur];
+  const L=['A','B','C','D'];
+  a.innerHTML=`
+    <div class="q-counter">Câu ${cur+1} / ${QS.length}${q.tag?'<span class="badge">Lỗi cú pháp</span>':''}</div>
+    <div class="q-card">
+      <div class="q-text">${q.q}</div>
+      ${q.code?`<pre>${q.code}</pre>`:''}
+      <div class="options">
+        ${q.opts.map((o,i)=>{
+          let cls='opt';
+          if(sel!==-1){if(i===q.ans)cls+=' correct';else if(i===sel)cls+=' wrong';}
+          return `<div class="${cls}" data-i="${i}"><span class="opt-label">${L[i]}.</span><span>${o}</span></div>`;
+        }).join('')}
+      </div>
+      ${sel!==-1?`<div class="feedback ${sel===q.ans?'correct':'wrong'}">${sel===q.ans?'✓ Chính xác!':'✗ Sai rồi!'} — ${q.exp}</div>`:''}
+    </div>
+    <div class="nav">
+      <button id="prev" ${cur===0?'disabled':''}>← Trước</button>
+      <span style="font-size:13px;color:var(--color-text-secondary)">${answered.filter(x=>x!==-1).length}/${QS.length} đã trả lời</span>
+      ${cur<QS.length-1?`<button id="next">Tiếp →</button>`:`<button class="primary" id="finish">Xem kết quả</button>`}
+    </div>`;
+  a.querySelectorAll('.opt').forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(answered[cur]!==-1)return;
+      const i=+el.dataset.i;
+      answered[cur]=i;
+      if(i===QS[cur].ans)score++;
+      render();
+    });
+  });
+  const p=a.querySelector('#prev');if(p)p.onclick=()=>{cur--;render();};
+  const n=a.querySelector('#next');if(n)n.onclick=()=>{cur++;render();};
+  const f=a.querySelector('#finish');if(f)f.onclick=()=>{cur=QS.length;render();};
+}
+
+function renderResult(a){
+  const pct=Math.round(score/QS.length*100);
+  let grade,gc;
+  if(pct>=90){grade='Xuất sắc! 🏆';gc='#085041';}
+  else if(pct>=70){grade='Khá tốt! 👍';gc='#0F6E56';}
+  else if(pct>=50){grade='Trung bình, cần ôn thêm.';gc='#BA7517';}
+  else{grade='Cần cố gắng hơn!';gc='#993C1D';}
+  document.getElementById('prog').style.width='100%';
+  a.innerHTML=`<div class="q-card result-card">
+    <div class="score-big">${score}/${QS.length}</div>
+    <div class="score-label">${pct}% câu đúng</div>
+    <div class="grade" style="color:${gc}">${grade}</div>
+    <button class="primary" onclick="restart()">Làm lại từ đầu</button>
+    <button style="margin-top:.5rem" onclick="toggleReview(this)">Xem đáp án chi tiết ↓</button>
+  </div><div id="review-area"></div>`;
+}
+
+function toggleReview(btn){
+  const r=document.getElementById('review-area');
+  if(r.innerHTML){r.innerHTML='';btn.textContent='Xem đáp án chi tiết ↓';return;}
+  btn.textContent='Ẩn đáp án ↑';
+  const L=['A','B','C','D'];
+  r.innerHTML='<div class="review-list">'+QS.map((q,i)=>{
+    const ok=answered[i]===q.ans;
+    return `<div class="review-item">
+      <div class="ri-q"><span class="tag ${ok?'ok':'fail'}">${ok?'✓ Đúng':'✗ Sai'}</span>${q.tag?'<span class="badge">Lỗi cú pháp</span>':''} Câu ${i+1}: ${q.q}</div>
+      ${q.code?`<pre style="font-size:12px">${q.code}</pre>`:''}
+      <div>Đáp án đúng: <strong>${L[q.ans]}. ${q.opts[q.ans]}</strong></div>
+      <div style="color:var(--color-text-secondary);margin-top:4px">${q.exp}</div>
+    </div>`;
+  }).join('')+'</div>';
+}
+
+function restart(){score=0;cur=0;answered=Array(QS.length).fill(-1);render();}
+render();
+</script>
